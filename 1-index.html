@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0F1419">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Painel Único</title>
+<style>
+:root{--bg:#161D24;--deep:#0F1419;--card:#212C36;--wash:#2A3742;--line:#35434F;--ink:#E8ECEE;--soft:#A7B2BA;--t:#19B5A5;--on:#0B2E2A;--warn:#F2B84B;--bad:#F07A6E}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-text-size-adjust:100%}
+header{background:var(--deep);padding:max(16px,env(safe-area-inset-top)) 18px 18px;border-radius:0 0 24px 24px}
+h1{margin:0;font-size:26px;font-weight:650}
+.sub{color:var(--soft);font-size:14px;margin-top:2px}
+.demo{background:var(--wash);border:1px dashed var(--warn);color:var(--warn);font-size:13px;border-radius:10px;padding:6px 10px;margin-top:10px}
+main{padding:16px 16px 90px;max-width:560px;margin:0 auto}
+.card{background:var(--card);border:1px solid var(--line);border-top:2px solid var(--t);border-radius:16px;padding:16px;margin-bottom:14px}
+.card.al{border-top-color:var(--warn)}
+.card.ok{opacity:.55}
+h2{margin:0 0 10px;font-size:18px;font-weight:600}
+label{display:block;font-size:13px;color:var(--soft);margin:10px 0 4px}
+input{width:100%;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:11px 12px}
+input:focus{outline:2px solid var(--t)}
+button{font:inherit;cursor:pointer;border-radius:10px;padding:11px 14px;border:1px solid var(--soft);background:transparent;color:var(--ink);min-height:44px}
+button.p{background:var(--t);border-color:var(--t);color:var(--on);font-weight:650}
+button.g{border-color:var(--line);color:var(--soft)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.big{font-size:34px;font-weight:700;color:var(--t);line-height:1.1}
+.kpi{background:var(--wash);border-radius:12px;padding:12px}
+.kpi b{display:block;font-size:20px}
+.kpi span{font-size:12px;color:var(--soft)}
+.num{display:inline-block;background:var(--warn);color:#2b1f00;font-weight:800;border-radius:99px;width:26px;height:26px;text-align:center;line-height:26px;margin-right:8px}
+.tit{font-weight:650;font-size:17px}
+.why{color:var(--soft);font-size:14px;margin:4px 0 10px}
+.msg{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px;font-size:14px;margin-bottom:10px}
+.li{border-top:1px solid var(--line);padding:10px 0;display:flex;justify-content:space-between;gap:10px}
+.li:first-of-type{border-top:0}
+.li .m{color:var(--soft);font-size:14px}
+.bad{color:var(--bad)}.good{color:var(--t)}
+.note{font-size:13px;color:var(--soft)}
+nav{position:fixed;left:0;right:0;bottom:0;background:var(--deep);display:grid;grid-template-columns:repeat(3,1fr);padding:6px 8px max(10px,env(safe-area-inset-bottom));border-radius:20px 20px 0 0}
+nav button{border:0;min-height:48px;color:var(--soft);background:none;border-radius:14px}
+nav button[aria-current=page]{background:var(--t);color:var(--on);font-weight:650}
+.hide{display:none}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:84px;background:var(--t);color:var(--on);padding:10px 16px;border-radius:99px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .2s}
+#toast.on{opacity:1}
+</style>
+</head>
+<body>
+<header><h1>Painel Único</h1><div class="sub">Confeitaria Doce Maré · Salvador</div><div class="demo">DEMO com dados fictícios. Nada aqui é de cliente real.</div></header>
+<main>
+<section id="v-hoje">
+  <div class="card"><div class="sub" id="data"></div><h2 style="margin:4px 0 0">3 avisos para hoje</h2><div class="note">O painel olha seus números e mostra só o que precisa de você agora.</div></div>
+  <div id="alerts"></div>
+</section>
+<section id="v-nums" class="hide">
+  <div class="card">
+    <h2>Caixa do mês</h2>
+    <div class="big" id="saldo">R$ 0</div>
+    <div class="note">Entrou menos saiu, nos dados de exemplo.</div>
+    <div class="grid" style="margin-top:12px">
+      <div class="kpi"><b class="good" id="k-in">R$ 0</b><span>Entrou</span></div>
+      <div class="kpi"><b class="bad" id="k-out">R$ 0</b><span>Saiu</span></div>
+      <div class="kpi"><b id="k-rec">R$ 0</b><span>A receber</span></div>
+      <div class="kpi"><b id="k-ped">0</b><span>Pedidos abertos</span></div>
+    </div>
+  </div>
+  <div class="card"><h2>Quem deve</h2><div id="deve"></div></div>
+  <div class="card"><h2>Entregas</h2><div id="ped"></div></div>
+</section>
+<section id="v-dados" class="hide">
+  <div class="card"><h2>Anotar um valor a receber</h2>
+    <label for="dn">Cliente</label><input id="dn" autocomplete="off">
+    <label for="dv">Valor (R$)</label><input id="dv" inputmode="decimal">
+    <label for="dd">Venceu há quantos dias?</label><input id="dd" inputmode="numeric" placeholder="0 = ainda não venceu">
+    <div class="row" style="margin-top:12px"><button class="p" id="add">Adicionar</button><button class="g" id="reset">Voltar aos exemplos</button></div>
+    <p class="note">Ao adicionar, os avisos de Hoje se atualizam. Os dados ficam só neste aparelho.</p>
+  </div>
+  <div class="card"><h2>Como os avisos são escolhidos</h2>
+    <p class="note">1. Cobrança: o valor atrasado mais alto.<br>2. Cliente sumido: quem comprou há mais tempo e passou de 30 dias.<br>3. Entrega de hoje: pedido marcado para hoje.<br>Se não houver nada, o painel diz que está tudo em dia.</p></div>
+</section>
+</main>
+<div id="toast"></div>
+<nav><button data-v="hoje" aria-current="page">Hoje</button><button data-v="nums">Números</button><button data-v="dados">Dados</button></nav>
+<script>
+(function(){
+var KEY="painel-unico-demo-v1";
+var SEED={
+ clientes:[{n:"Marina",t:"71900000001",d:12},{n:"Carla",t:"71900000002",d:47},{n:"Seu Jorge",t:"71900000003",d:63},{n:"Bia",t:"71900000004",d:5}],
+ deve:[{n:"Dona Lúcia",v:180,a:9,t:"71900000005"},{n:"Rafa",v:90,a:3,t:"71900000006"},{n:"Evento Pedro",v:420,a:0,t:"71900000007"}],
+ pedidos:[{n:"Marina",i:"Bolo de pote, 20 un",q:"hoje 16:00"},{n:"Bia",i:"Torta de limão",q:"amanhã 10:00"}],
+ entrou:2350,saiu:1180,feitos:{}
+};
+var S;
+try{S=JSON.parse(localStorage.getItem(KEY));}catch(e){}
+if(!S||!S.deve)S=JSON.parse(JSON.stringify(SEED));
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}
+function $(i){return document.getElementById(i);}
+function R(v){return "R$ "+(Math.round(v*100)/100).toLocaleString("pt-BR");}
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];});}
+function toast(m){var t=$("toast");t.textContent=m;t.className="on";setTimeout(function(){t.className="";},1800);}
+function wa(t,m){return "https://wa.me/55"+t+"?text="+encodeURIComponent(m);}
+function alerts(){
+ var L=[];
+ var late=S.deve.filter(function(x){return x.a>0;}).sort(function(a,b){return b.v-a.v;})[0];
+ if(late)L.push({id:"c-"+late.n,t:"Cobrar "+late.n,w:late.n+" está com "+R(late.v)+" em aberto, venceu há "+late.a+" dias.",m:"Oi, "+late.n+"! Tudo bem? Passando para lembrar do valor de "+R(late.v)+". Qualquer dúvida me chama.",tel:late.t});
+ var cold=S.clientes.filter(function(x){return x.d>=30;}).sort(function(a,b){return b.d-a.d;})[0];
+ if(cold)L.push({id:"s-"+cold.n,t:"Chamar "+cold.n,w:cold.n+" não compra há "+cold.d+" dias. Uma mensagem hoje pode trazer de volta.",m:"Oi, "+cold.n+"! Saudade de você por aqui. Fiz uma novidade que acho que você vai gostar. Quer ver?",tel:cold.t});
+ var hoje=S.pedidos.filter(function(x){return /^hoje/.test(x.q);})[0];
+ if(hoje)L.push({id:"e-"+hoje.n,t:"Entregar para "+hoje.n,w:hoje.i+", "+hoje.q+".",m:"Oi, "+hoje.n+"! Seu pedido ("+hoje.i+") sai hoje, "+hoje.q.replace("hoje ","às ")+". Pode confirmar o endereço?",tel:(S.clientes.filter(function(c){return c.n===hoje.n;})[0]||{}).t});
+ return L;
+}
+function draw(){
+ var d=new Date();$("data").textContent=d.toLocaleDateString("pt-BR",{weekday:"long",day:"numeric",month:"long"});
+ var A=alerts(),h="";
+ if(!A.length)h='<div class="card"><h2>Tudo em dia</h2><div class="note">Nenhuma cobrança, cliente sumido ou entrega pedindo você hoje.</div></div>';
+ A.forEach(function(a,i){var ok=S.feitos[a.id];
+  h+='<div class="card al'+(ok?' ok':'')+'"><div class="tit"><span class="num">'+(i+1)+'</span>'+esc(a.t)+(ok?' ✓':'')+'</div><div class="why">'+esc(a.w)+'</div><div class="msg">'+esc(a.m)+'</div><div class="row">'+
+  (a.tel?'<a href="'+wa(a.tel,a.m)+'" target="_blank" rel="noopener"><button class="p" type="button">Abrir no WhatsApp</button></a>':'')+
+  '<button data-f="'+esc(a.id)+'" type="button">'+(ok?'Desfazer':'Feito')+'</button></div></div>';});
+ $("alerts").innerHTML=h;
+ var tot=S.deve.reduce(function(s,x){return s+x.v;},0);
+ $("saldo").textContent=R(S.entrou-S.saiu);$("k-in").textContent=R(S.entrou);$("k-out").textContent=R(S.saiu);$("k-rec").textContent=R(tot);$("k-ped").textContent=S.pedidos.length;
+ $("deve").innerHTML=S.deve.map(function(x){return '<div class="li"><div><b>'+esc(x.n)+'</b><div class="m">'+(x.a>0?'venceu há '+x.a+' dias':'ainda não venceu')+'</div></div><b class="'+(x.a>0?'bad':'')+'">'+R(x.v)+'</b></div>';}).join("")||'<div class="note">Ninguém deve.</div>';
+ $("ped").innerHTML=S.pedidos.map(function(x){return '<div class="li"><div><b>'+esc(x.n)+'</b><div class="m">'+esc(x.i)+'</div></div><span class="m">'+esc(x.q)+'</span></div>';}).join("");
+}
+document.addEventListener("click",function(e){var b=e.target.closest("button");if(!b)return;
+ if(b.dataset.f){S.feitos[b.dataset.f]=!S.feitos[b.dataset.f];save();draw();}
+ if(b.dataset.v){["hoje","nums","dados"].forEach(function(v){$("v-"+v).className=v===b.dataset.v?"":"hide";});
+  Array.prototype.forEach.call(document.querySelectorAll("nav button"),function(x){x.removeAttribute("aria-current");});b.setAttribute("aria-current","page");window.scrollTo(0,0);}
+});
+$("add").onclick=function(){var n=$("dn").value.trim(),v=parseFloat($("dv").value.replace(",","."));
+ if(!n||!(v>0)){toast("Preencha cliente e valor");return;}
+ S.deve.push({n:n,v:v,a:parseInt($("dd").value,10)||0,t:""});save();$("dn").value=$("dv").value=$("dd").value="";draw();toast("Adicionado");};
+$("reset").onclick=function(){S=JSON.parse(JSON.stringify(SEED));save();draw();toast("Exemplos restaurados");};
+draw();
+})();
+</script>
+</body>
+</html>

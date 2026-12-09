@@ -76,12 +76,12 @@ nav button[aria-current=page]{background:var(--t);color:var(--on);font-weight:65
     <label for="dn">Cliente</label><input id="dn" autocomplete="off">
     <label for="dv">Valor (R$)</label><input id="dv" inputmode="decimal">
     <label for="dt">WhatsApp do cliente (com DDD, opcional)</label><input id="dt" inputmode="tel">
-    <label for="dd">Venceu há quantos dias?</label><input id="dd" inputmode="numeric" placeholder="0 = ainda não venceu">
+    <label for="dd">Vencimento (opcional)</label><input id="dd" type="date">
     <div class="row" style="margin-top:12px"><button class="p" id="add">Adicionar</button></div>
     <p class="note">Ao adicionar, os avisos de Hoje se atualizam. Os dados ficam só neste aparelho.</p>
   </div>
   <div class="card"><h2>Seu negócio e caixa do mês</h2><label for="sbn">Nome do negócio</label><input id="sbn"><div class="grid"><div><label for="se">Entrou no mês (R$)</label><input id="se" inputmode="decimal"></div><div><label for="ss">Saiu no mês (R$)</label><input id="ss" inputmode="decimal"></div></div><div class="row" style="margin-top:10px"><button class="p" id="sav">Salvar</button></div></div>
-  <div class="card"><h2>Anotar um cliente</h2><label for="cn">Nome</label><input id="cn" autocomplete="off"><label for="ct">WhatsApp (com DDD)</label><input id="ct" inputmode="tel"><label for="cd">Há quantos dias comprou pela última vez?</label><input id="cd" inputmode="numeric"><div class="row" style="margin-top:10px"><button class="p" id="cadd">Adicionar cliente</button></div><div id="cl"></div></div>
+  <div class="card"><h2>Anotar um cliente</h2><label for="cn">Nome</label><input id="cn" autocomplete="off"><label for="ct">WhatsApp (com DDD)</label><input id="ct" inputmode="tel"><label for="cd">Data da última compra</label><input id="cd" type="date"><div class="row" style="margin-top:10px"><button class="p" id="cadd">Adicionar cliente</button></div><div id="cl"></div></div>
   <div class="card"><h2>Anotar um pedido</h2><label for="pn">Cliente</label><input id="pn" autocomplete="off"><label for="pi">O que é</label><input id="pi" placeholder="Ex.: Bolo de pote, 20 un"><label for="pq">Quando</label><input id="pq" placeholder="Ex.: hoje 16:00 (comece com hoje para avisar no dia)"><div class="row" style="margin-top:10px"><button class="p" id="padd">Adicionar pedido</button></div></div>
   <div class="card"><h2>Exemplo e dados</h2><div class="row"><button class="g" id="exin">Ver um exemplo</button><button class="g" id="clr">Apagar meus dados</button></div></div>
   <div class="card"><h2>Como os avisos são escolhidos</h2>
@@ -104,6 +104,13 @@ var SEED={
 var S;
 try{S=JSON.parse(localStorage.getItem(KEY));}catch(e){}
 if(!S||!S.deve)S=JSON.parse(JSON.stringify(EX?SEED:EMPTY));
+function iso(d){return d.getFullYear()+"-"+("0"+(d.getMonth()+1)).slice(-2)+"-"+("0"+d.getDate()).slice(-2)}
+function isoAgo(n){var d=new Date();d.setHours(12,0,0,0);d.setDate(d.getDate()-n);return iso(d)}
+function diasDe(u){if(!u)return 0;var m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(u);if(!m)return 0;var h=new Date();h.setHours(0,0,0,0);var x=new Date(+m[1],+m[2]-1,+m[3]);return Math.round((h-x)/864e5)}
+function brd(u){var m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(u||"");return m?m[3]+"/"+m[2]+"/"+m[1]:""}
+function migra(){S.clientes.forEach(function(x){if(!x.u)x.u=isoAgo(x.d||0);});S.deve.forEach(function(x){if(!x.venc&&x.a>0)x.venc=isoAgo(x.a);});}
+migra();
+function calc(){S.clientes.forEach(function(x){x.d=Math.max(0,diasDe(x.u));});S.deve.forEach(function(x){x.a=x.venc?Math.max(0,diasDe(x.venc)):0;});}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}
 function $(i){return document.getElementById(i);}
 function R(v){return "R$ "+(Math.round(v*100)/100).toLocaleString("pt-BR");}
@@ -112,7 +119,7 @@ function toast(m){var t=$("toast");t.textContent=m;t.className="on";setTimeout(f
 function wa(t,m){t=String(t).replace(/\D/g,"");if(t.indexOf("55")!==0||t.length<12)t="55"+t;return "https://wa.me/"+t+"?text="+encodeURIComponent(m);}
 function mode(m){try{localStorage.setItem("painel-unico.mode",m)}catch(e){}location.reload();}
 function alerts(){
- var L=[];
+ calc();var L=[];
  var late=S.deve.filter(function(x){return x.a>0;}).sort(function(a,b){return b.v-a.v;})[0];
  if(late)L.push({id:"c-"+late.n,t:"Cobrar "+late.n,w:late.n+" está com "+R(late.v)+" em aberto, venceu há "+late.a+" dias.",m:"Oi, "+late.n+"! Tudo bem? Passando para lembrar do valor de "+R(late.v)+". Qualquer dúvida me chama.",tel:late.t});
  var cold=S.clientes.filter(function(x){return x.d>=30;}).sort(function(a,b){return b.d-a.d;})[0];
@@ -134,9 +141,9 @@ function draw(){
  $("alerts").innerHTML=h;
  var tot=S.deve.reduce(function(s,x){return s+x.v;},0);
  $("saldo").textContent=R(S.entrou-S.saiu);$("k-in").textContent=R(S.entrou);$("k-out").textContent=R(S.saiu);$("k-rec").textContent=R(tot);$("k-ped").textContent=S.pedidos.length;
- $("deve").innerHTML=S.deve.map(function(x){return '<div class="li"><div><b>'+esc(x.n)+'</b><div class="m">'+(x.a>0?'venceu há '+x.a+' dias':'ainda não venceu')+'</div></div><b class="'+(x.a>0?'bad':'')+'">'+R(x.v)+'</b></div>';}).join("")||'<div class="note">Ninguém deve.</div>';
+ $("deve").innerHTML=S.deve.map(function(x){return '<div class="li"><div><b>'+esc(x.n)+'</b><div class="m">'+(x.a>0?'venceu há '+x.a+(x.a===1?' dia':' dias'):(x.venc?'vence em '+brd(x.venc):'sem vencimento'))+'</div></div><b class="'+(x.a>0?'bad':'')+'">'+R(x.v)+'</b></div>';}).join("")||'<div class="note">Ninguém deve.</div>';
  $("deve").querySelectorAll(".li").forEach(function(el,i){if(EX)return;var b=document.createElement("button");b.className="g";b.style.minHeight="32px";b.textContent="Tirar";b.onclick=function(){S.deve.splice(i,1);save();draw()};el.appendChild(b)});
- $("cl").innerHTML=S.clientes.map(function(x,i){return '<div class="li"><div><b>'+esc(x.n)+'</b><div class="m">comprou há '+x.d+' dias'+(x.t?"":" · sem WhatsApp")+'</div></div><button class="g" data-rc="'+i+'" style="min-height:32px">Tirar</button></div>';}).join("");
+ $("cl").innerHTML=S.clientes.map(function(x,i){return '<div class="li"><div><b>'+esc(x.n)+'</b><div class="m">comprou '+(x.d===0?'hoje':'há '+x.d+(x.d===1?' dia':' dias'))+' ('+brd(x.u)+')'+(x.t?"":" · sem WhatsApp")+'</div></div><button class="g" data-rc="'+i+'" style="min-height:32px">Tirar</button></div>';}).join("");
  $("ped").innerHTML=S.pedidos.map(function(x,i){return '<div class="li"><div><b>'+esc(x.n)+'</b><div class="m">'+esc(x.i)+'</div></div><span class="m">'+esc(x.q)+'</span>'+(EX?"":'<button class="g" data-rp="'+i+'" style="min-height:32px">Tirar</button>')+'</div>';}).join("")||'<div class="note">Nenhuma entrega anotada.</div>';
  $("sbn").value=S.nome||"";$("se").value=S.entrou||"";$("ss").value=S.saiu||"";
 }
@@ -149,10 +156,10 @@ document.addEventListener("click",function(e){var b=e.target.closest("button");i
 });
 $("add").onclick=function(){var n=$("dn").value.trim(),v=parseFloat($("dv").value.replace(",","."));
  if(!n||!(v>0)){toast("Preencha cliente e valor");return;}
- if(EX){toast("Saia do exemplo para anotar os seus");return;}S.deve.push({n:n,v:v,a:parseInt($("dd").value,10)||0,t:$("dt").value.trim()});save();$("dn").value=$("dv").value=$("dd").value=$("dt").value="";draw();toast("Adicionado");};
+ if(EX){toast("Saia do exemplo para anotar os seus");return;}S.deve.push({n:n,v:v,a:0,venc:$("dd").value,t:$("dt").value.trim()});save();$("dn").value=$("dv").value=$("dd").value=$("dt").value="";draw();toast("Adicionado");};
 function num(x){var v=parseFloat(String(x).replace(/\./g,"").replace(",","."));return isNaN(v)||v<0?0:v}
 $("sav").onclick=function(){if(EX){toast("Saia do exemplo para salvar os seus");return;}S.nome=$("sbn").value.trim();S.entrou=num($("se").value);S.saiu=num($("ss").value);save();draw();toast("Salvo")};
-$("cadd").onclick=function(){if(EX){toast("Saia do exemplo para anotar os seus");return;}var n=$("cn").value.trim();if(!n){toast("Digite o nome");return}S.clientes.push({n:n,t:$("ct").value.trim(),d:parseInt($("cd").value,10)||0});save();$("cn").value=$("ct").value=$("cd").value="";draw();toast("Cliente anotado")};
+$("cadd").onclick=function(){if(EX){toast("Saia do exemplo para anotar os seus");return;}var n=$("cn").value.trim();if(!n){toast("Digite o nome");return}if(!$("cd").value){toast("Escolha a data da última compra");return}S.clientes.push({n:n,t:$("ct").value.trim(),u:$("cd").value,d:0});save();$("cn").value=$("ct").value=$("cd").value="";draw();toast("Cliente anotado")};
 $("padd").onclick=function(){if(EX){toast("Saia do exemplo para anotar os seus");return;}var n=$("pn").value.trim(),i=$("pi").value.trim();if(!n||!i){toast("Preencha cliente e o que é");return}S.pedidos.push({n:n,i:i,q:$("pq").value.trim()||"sem data"});save();$("pn").value=$("pi").value=$("pq").value="";draw();toast("Pedido anotado")};
 $("exin").onclick=function(){mode("ex")};$("wex").onclick=function(){mode("ex")};$("exout").onclick=function(){mode("")};
 $("wgo").onclick=function(){document.querySelector('nav button[data-v=dados]').click()};
